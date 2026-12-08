@@ -18,12 +18,12 @@ jobs:
       - run: docker build -t scriba .
       - name: Дашборд отвечает
         run: |
-          docker run -d --name s -e VIEW_PASSWORD=ci -p 8770:8770 --shm-size=1g scriba
+          docker run -d --name scriba-ci -e VIEW_PASSWORD=ci -p 8770:8770 --shm-size=1g scriba
           for i in $(seq 1 30); do curl -sf http://localhost:8770/login >/dev/null && break; sleep 2; done
           curl -sf http://localhost:8770/login | grep -q Scriba
       - name: Браузер, экран и звук для бота запускаются
         run: |
-          docker exec s bash -c '
+          docker exec scriba-ci bash -c '
             set -e
             export XDG_RUNTIME_DIR=/tmp/rt; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
             pulseaudio -D --exit-idle-time=-1 --disallow-exit; sleep 2
@@ -38,4 +38,4 @@ jobs:
           "
             ffmpeg -hide_banner -loglevel error -f pulse -i botsink.monitor -t 1 -y /tmp/a.wav && ls -l /tmp/a.wav'
       - if: failure()
-        run: docker logs s
+        run: docker logs scriba-ci
