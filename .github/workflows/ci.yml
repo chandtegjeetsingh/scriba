@@ -28,7 +28,7 @@ jobs:
             export XDG_RUNTIME_DIR=/tmp/rt; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
             pulseaudio -D --exit-idle-time=-1 --disallow-exit; sleep 2
             pactl load-module module-null-sink sink_name=botsink >/dev/null
-            xdotool version
+            xvfb-run -a xdotool getmouselocation
             xvfb-run -a python -c "
           from playwright.sync_api import sync_playwright
           with sync_playwright() as p:
