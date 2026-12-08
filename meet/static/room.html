@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E2A44">
+<title>Созвон · __BRAND__</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    /* цвета: поменяйте под себя */
+    --navy:#1E2A44; --ink:#0F172A; --stage:#111827; --tile:#1F2937; --tile2:#334155;
+    --bg:#F6F7FB; --surface:#EEF1F7; --line:#DDE2EC; --text:#0F172A; --hint:#64748B;
+    --brass:#4A78E6; --brass2:#7FA2FF; --accent:#D14B3C; --red:#D63B2F; --ok:#16A34A;
+    --display:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.5 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  [hidden]{display:none!important}
+  svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  /* ---------- экран входа ---------- */
+  .pre{min-height:100dvh;display:grid;place-items:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+  .pre-card{width:min(940px,100%);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:center}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--navy);font:400 22px/1 var(--display);letter-spacing:.01em;margin-bottom:18px;font-weight:600}
+  .brand i{width:30px;height:30px;display:inline-block;background:url("/static/favicon.svg") center/contain no-repeat}
+  .preview{position:relative;aspect-ratio:16/10;border-radius:var(--radius);overflow:hidden;background:var(--stage);
+    box-shadow:0 1px 2px rgba(15,23,42,.06),0 24px 60px rgba(15,23,42,.18)}
+  .preview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+  .preview .pvoff{position:absolute;inset:0;display:grid;place-items:center;color:#AAB4C5;font-size:14px;text-align:center;padding:20px}
+  .preview .ctl{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:10px}
+  .meter{position:absolute;left:14px;top:14px;display:flex;gap:3px;align-items:flex-end;height:18px}
+  .meter b{width:4px;border-radius:2px;background:rgba(255,255,255,.35);height:18px;transform:scaleY(.22);transform-origin:bottom;transition:transform .08s,background .08s}
+  h1{font:600 30px/1.2 var(--display);color:var(--navy);margin:0 0 8px;letter-spacing:-.01em}
+  .lead{color:var(--hint);margin:0 0 22px;font-size:15px}
+  label.f{display:block;font-size:13px;color:var(--hint);margin-bottom:6px}
+  input.name{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;
+    background:#fff;color:var(--text);outline:none;transition:border-color .15s}
+  input.name:focus{border-color:var(--brass)}
+  .go{margin-top:14px;width:100%;height:52px;border:0;border-radius:12px;background:var(--navy);color:#fff;
+    font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s}
+  .go:hover{background:#2B3B5E}
+  .go:disabled{opacity:.6;cursor:default}
+  .rec-note{display:flex;gap:10px;margin-top:16px;font-size:13px;color:var(--hint);line-height:1.45}
+  .rec-note i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px}
+  .err{color:var(--accent);font-size:14px;margin-top:10px;min-height:1px}
+  .gone{text-align:center;max-width:440px}
+  @media (max-width:760px){
+    .pre{place-items:start center}
+    .pre-card{grid-template-columns:1fr;gap:20px}
+    h1{font-size:25px}
+    .preview{aspect-ratio:4/3}
+  }
+
+  /* ---------- круглые кнопки ---------- */
+  .rb{width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;
+    background:rgba(255,255,255,.12);color:#fff;transition:background .15s,transform .1s;backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px)}
+  .rb:hover{background:rgba(255,255,255,.2)}
+  .rb:active{transform:scale(.96)}
+  .rb.off{background:#fff;color:var(--ink)}
+  .rb.on-share{background:var(--brass);color:var(--ink)}
+  .rb.leave{background:var(--red);width:64px;border-radius:26px}
+  .rb.leave:hover{background:#B02E24}
+
+  /* ---------- звонок ---------- */
+  .call{position:fixed;inset:0;background:var(--stage);color:#fff;display:flex;flex-direction:column}
+  .bar{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    font-size:14px;color:#CBD3E1;min-height:56px}
+  .bar .t{font:500 15px/1.2 var(--display);color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .sp{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;
+    background:rgba(255,255,255,.08);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill.rec{background:rgba(194,65,45,.18);color:#F3B6A8}
+  .pill.rec i{width:8px;height:8px;border-radius:50%;background:#E35A43;animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .pill.warn{background:rgba(234,179,8,.2);color:#F3DDA6}
+  .pill.vq i{width:8px;height:8px;border-radius:50%;background:#94A3B8;flex:none}
+  .pill.vq.good{background:rgba(143,190,120,.2);color:#D3EBC3}.pill.vq.good i{background:#9ED47F}
+  .pill.vq.ok{background:rgba(234,179,8,.2);color:#F3DDA6}.pill.vq.ok i{background:#E2B864}
+  .pill.vq.bad{background:rgba(194,65,45,.2);color:#F6C2B7}.pill.vq.bad i{background:#E35A43}
+  .pill.vq .vqn{font-weight:500}
+  @media (max-width:520px){.bar{gap:8px;row-gap:6px;flex-wrap:wrap;padding-left:12px;padding-right:12px}.pill.vq{padding:0 9px;gap:6px}}
+  .copy{border:0;color:#CBD3E1}
+  .copy:hover{background:rgba(255,255,255,.14);color:#fff}
+  .stage{flex:1;min-height:0;padding:6px 16px;display:flex;gap:12px}
+  .grid{flex:1;min-width:0;display:grid;gap:12px;align-content:center;justify-content:center;
+    grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+  .stage.sharing .grid{flex:0 0 240px;grid-template-columns:1fr;align-content:start;overflow-y:auto}
+  .screen{flex:1;min-width:0;border-radius:var(--radius);overflow:hidden;background:#000;position:relative}
+  .screen video{width:100%;height:100%;object-fit:contain;display:block}
+  .tile{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--tile);aspect-ratio:16/9;
+    max-height:calc((100dvh - 190px) / var(--rows,1));justify-self:center;width:100%;
+    box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .15s}
+  .tile.speaking{box-shadow:inset 0 0 0 3px var(--brass2)}
+  .tile.weak .nm b::after{content:" · слабая связь";color:#F3DDA6;font-weight:400}
+  .tile video{width:100%;height:100%;object-fit:cover;display:block}
+  .tile video.fit,.preview video.fit{object-fit:contain}  /* вертикальное видео с телефона — целиком, без обрезки */
+  .tile.me video{transform:scaleX(-1)}
+  .tile .ava{position:absolute;inset:0;display:grid;place-items:center}
+  .tile .ava span{width:clamp(56px,22%,104px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+    background:var(--tile2);color:#DCE4F5;font:500 clamp(20px,3vw,34px)/1 var(--display)}
+  .tile .nm{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 20px);
+    padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.62);font-size:13px;backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px)}
+  .tile .nm b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tile .nm svg{width:15px;height:15px;color:#F3B6A8}
+  .tile .res{position:absolute;right:10px;top:10px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,.55);
+    color:#DCE4F5;font-size:11px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  .controls{display:flex;justify-content:center;align-items:center;gap:12px;
+    padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+  .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:#fff;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:20;max-width:calc(100% - 32px)}
+  .dial{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:15;
+    display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+  .dial i{width:10px;height:10px;border-radius:50%;background:#4A78E6;animation:blink 1.6s infinite;flex:none}
+  .nomic{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:16;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);
+    background:#C2412D;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-size:15px}
+  .nomic button{min-height:40px;padding:8px 16px;border:0;border-radius:10px;background:#fff;color:var(--ink);font-weight:700;white-space:nowrap}
+  @media (max-width:760px){ .nomic{left:12px;right:12px;transform:none;max-width:none;justify-content:space-between;font-size:14px} }
+  .allow{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:10px;border-radius:12px;
+    border:1px solid var(--brass);background:#EEF1F7;color:var(--navy);font-weight:600}
+  .allow:hover{background:#E4E9F3}
+  .chrome{display:flex;align-items:center;justify-content:center;height:46px;margin-top:10px;border-radius:12px;
+    border:1px solid var(--line);color:var(--navy);text-decoration:none;font-weight:600;background:#fff}
+  .unmute{position:fixed;inset:0;display:grid;place-items:center;background:rgba(15,23,42,.6);z-index:15}
+  .unmute button{height:52px;padding:0 22px;border-radius:12px;border:0;background:#fff;color:var(--ink);font-weight:600}
+  /* ---------- маленькое окно поверх всех программ (Document PiP) ---------- */
+  .pip-ph{flex:1;min-height:0;display:grid;place-items:center;text-align:center;padding:24px 16px}
+  .pip-ph svg{width:44px;height:44px;color:var(--brass2);stroke-width:1.4}
+  .pip-ph h2{font:600 24px/1.25 var(--display);margin:14px 0 8px;color:#fff}
+  .pip-ph p{margin:0 auto 20px;color:#AAB4C5;font-size:15px;max-width:380px}
+  .pip-ph button{height:48px;padding:0 22px;border:0;border-radius:12px;background:#fff;color:var(--ink);font-weight:600}
+  .pip-body{margin:0;background:var(--stage);color:#fff;height:100vh;display:flex;flex-direction:column;
+    overflow:hidden;position:relative}
+  .pip-grid{flex:1;min-height:0;display:grid;gap:6px;padding:6px 6px 0;
+    grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+  .pip-grid .tile{aspect-ratio:auto;max-height:none;height:100%;border-radius:12px}
+  .pip-grid .tile .nm{left:6px;bottom:6px;font-size:12px;padding:2px 8px}
+  .pip-grid .tile .ava span{width:clamp(40px,30%,84px)}
+  .pip-empty{grid-column:1 / -1;display:grid;place-items:center;color:#AAB4C5;font-size:13px;text-align:center;padding:12px}
+  .pip-bar{display:flex;justify-content:center;gap:8px;padding:6px 8px 8px}
+  .pip-bar .rb{width:38px;height:38px}
+  .pip-bar .rb.leave{width:46px;border-radius:19px}
+  .pip-bar svg{width:18px;height:18px}
+  .pip-bar .rb.on-share{background:var(--brass);color:var(--ink)}
+  .pip-menu{position:absolute;left:8px;right:8px;bottom:54px;background:#fff;color:var(--ink);border-radius:12px;
+    padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35);max-height:calc(100vh - 70px);overflow:auto;z-index:5}
+  .pip-menu .h{font-size:12px;color:var(--hint);padding:6px 10px 4px}
+  .pip-menu label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+  .pip-menu label:hover{background:#EEF1F7}
+  .pip-menu input{width:16px;height:16px;accent-color:var(--navy)}
+  @media (max-width:760px){
+    .stage{padding:4px 8px;gap:8px;flex-direction:column}
+    .grid{gap:8px}
+    .stage.sharing .grid{flex:0 0 auto;grid-auto-flow:column;grid-auto-columns:42%;grid-template-columns:none;
+      overflow-x:auto;overflow-y:hidden}
+    .tile{max-height:calc((100dvh - 180px) / var(--rows,1))}
+    .bar .who,.bar .t{display:none}
+    .rb{width:50px;height:50px}
+    .controls{gap:10px}
+    .desk{display:none!important}
+  }
+  @media (min-width:761px){ .mob{display:none!important} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+
+<!-- ======================= вход ======================= -->
+<main class="pre" id="pre">
+  <div class="pre-card" id="preCard">
+    <div>
+      <div class="preview">
+        <video id="pv" autoplay muted playsinline></video>
+        <div class="pvoff" id="pvOff">Камера выключена</div>
+        <div class="meter" id="meter"><b></b><b></b><b></b><b></b><b></b></div>
+        <div class="ctl">
+          <button class="rb" id="pMic" type="button" aria-label="Микрофон"></button>
+          <button class="rb" id="pCam" type="button" aria-label="Камера"></button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="brand"><i></i>__BRAND__</div>
+      <h1 id="ttl">Видеосозвон</h1>
+      <p class="lead" id="sub">Проверьте камеру и микрофон и заходите.</p>
+      <label class="f" for="nm">Как вас представить</label>
+      <input class="name" id="nm" autocomplete="name" maxlength="60" placeholder="Имя и фамилия">
+      <button class="go" id="go" type="button">Войти в созвон</button>
+      <div class="err" id="err"></div>
+      <button class="allow" id="allow" type="button" hidden>Разрешить микрофон и камеру</button>
+      <a class="chrome" id="chrome" hidden>Открыть в Chrome</a>
+      <div class="rec-note" id="recNote"><i></i><span>Разговор записывается и расшифровывается, чтобы сохранить все
+        договорённости. Запись видит только тот, кто пригласил.</span></div>
+    </div>
+  </div>
+  <div class="gone" id="gone" hidden>
+    <div class="brand" style="justify-content:center"><i></i>__BRAND__</div>
+    <h1>Ссылка больше не работает</h1>
+    <p class="lead">Срок у приглашения закончился. Попросите у того, кто вас позвал, новую ссылку.</p>
+  </div>
+  <div class="gone" id="bye" hidden>
+    <div class="brand" style="justify-content:center"><i></i>__BRAND__</div>
+    <h1>Вы вышли из созвона</h1>
+    <p class="lead">Спасибо за разговор! Если вышли случайно, вернитесь по кнопке.</p>
+    <button class="go" id="again" type="button">Вернуться в созвон</button>
+  </div>
+</main>
+
+<!-- ======================= звонок ======================= -->
+<div class="call" id="call" hidden>
+  <div class="bar">
+    <span class="t" id="cTitle">__BRAND__</span>
+    <span class="pill rec" id="rec" hidden><i></i>Запись</span>
+    <button class="pill copy" id="recBtn" type="button" hidden>Не записывать</button>
+    <span class="pill warn" id="net" hidden>Связь восстанавливается…</span>
+    <span class="pill warn" id="weak" hidden>Слабая связь</span>
+    <span class="sp"></span>
+    <span class="pill vq" id="vq" title="Качество видео: что вы получаете (↓) и что отправляете (↑)"><i></i><span class="vqn" id="vqt">Видео…</span></span>
+    <span class="pill who" id="cnt"></span>
+    <span class="pill" id="clock">00:00</span>
+    <button class="pill copy" id="copy" type="button" hidden>Ссылка для гостей</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="screen" id="screen" hidden></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="pip-ph" id="pipPh" hidden><div>
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg>
+    <h2>Созвон в маленьком окне</h2>
+    <p>Окошко висит поверх всех программ, его можно перетаскивать и растягивать. Звук и запись идут как обычно.</p>
+    <button type="button" id="pipBack">Вернуть сюда</button>
+  </div></div>
+  <div class="controls" id="ctrls">
+    <button class="rb" id="cMic" type="button" aria-label="Микрофон"></button>
+    <button class="rb" id="cCam" type="button" aria-label="Камера"></button>
+    <button class="rb" id="cNs" type="button" aria-label="Шумоподавление" aria-pressed="true"></button>
+    <button class="rb mob" id="cFlip" type="button" aria-label="Сменить камеру">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.6h-1.6M9.5 16.5v-1.6h1.6"/></svg></button>
+    <button class="rb desk" id="cShare" type="button" aria-label="Показать экран">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7M9 10l3-3 3 3"/></svg></button>
+    <button class="rb" id="cPip" type="button" aria-label="Свернуть в маленькое окно" title="Свернуть в маленькое окно">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg></button>
+    <button class="rb leave" id="cLeave" type="button" aria-label="Выйти">
+      <svg viewBox="0 0 24 24"><path d="M3 14.5c5.5-5 12.5-5 18 0l-2.4 2.4-3.3-1.5v-2.7c-2.2-.7-4.4-.7-6.6 0v2.7l-3.3 1.5z"/></svg></button>
+  </div>
+</div>
+<div class="nomic" id="nomic" hidden><span>Вас не слышно: микрофон не включился.</span><button type="button" id="nomicBtn">Включить микрофон</button></div>
+<div class="unmute" id="unmute" hidden><button type="button" id="unmuteBtn">Включить звук собеседников</button></div>
+<div class="toast" id="toast" hidden></div>
+<div class="dial" id="dial" role="status" hidden><i aria-hidden="true"></i><span id="dialTxt">Вызываем…</span></div>
+<div id="audios" hidden></div>
+
+<script src="/lk.js"></script>
+<script>
+const S = __STATE__;
+const LK = window.LivekitClient;
+const {Room, RoomEvent, Track, VideoQuality} = LK;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const IC = {
+  who: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.4.2 4 1.7 4.5 4.5"/></svg>',
+  expand: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18"/></svg>',
+  cam: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7v10l-5-3.5"/></svg>',
+  camOff: '<svg viewBox="0 0 24 24"><path d="M16 16v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2M10 6h5a1 1 0 0 1 1 1v3.5L21 7v10M3 3l18 18"/></svg>',
+};
+// Встроенные браузеры Android (Xiaomi, Telegram, WhatsApp…) часто не дают сайту микрофон — советуем Chrome.
+// iPad в Safari притворяется Mac — узнаём его по сенсорному экрану
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const INAPP = /Android/i.test(navigator.userAgent) && /MiuiBrowser|Telegram|WhatsApp|Instagram|FBAN|FBAV|; wv\)/i.test(navigator.userAgent);
+const LS = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+            set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// Микрофон и камера по умолчанию включены у всех: прошлое «выключал» не запоминаем.
+let micOn = true, camOn = true, micWanted = true, camWanted = true;
+const MERR = {audio: '', video: ''};  // почему браузер не дал устройство: имя ошибки getUserMedia
+let merrSent = '';
+// Телефон снимает в 4:3 — всей матрицей фронтальной камеры: шире кадр, лицо не «в упор» (в 16:9 телефон
+// обрезал кадр под формат). Вебкамеры компьютеров — родные 16:9.
+const VPRE = MOBILE ? LK.VideoPresets43 : LK.VideoPresets;
+// Разрешение: максимальное, какое пропускает связь, — 1080p, хуже связь — 720p, затем 360p.
+// Камера снимает 1080p (вебкамера на 720p отдаст свои 720p); слои 1080 / 720 / 360, у каждого 30 кадров.
+const VCAP = VPRE.h1080.resolution;
+const VENC = {maxBitrate: MOBILE ? 3000000 : 4000000, maxFramerate: 30};
+const VLAYERS = MOBILE ? [new LK.VideoPreset(320, 240, 250000, 20), new LK.VideoPreset(960, 720, 1500000, 30)]
+                       : [new LK.VideoPreset(480, 270, 300000, 20), new LK.VideoPreset(1280, 720, 1800000, 30)];
+// Канала не хватает — браузер снижает и чёткость, и частоту кадров (balanced): при потерях 20–60% картинка
+// 360p шла по 1–5 кадров в секунду; лучше 270p по 15–20.
+const VPUB = {simulcast: true, videoEncoding: VENC, videoSimulcastLayers: VLAYERS, degradationPreference: 'balanced'};
+let pvTracks = {audio: null, video: null};
+let room = null, facing = 'user', t0 = 0, clockTimer = null, meterRAF = null;
+
+// «Не записывать»: ведущий выключает запись на этот разговор – записанное удаляется,
+// расшифровки нет; «Включить запись» – пишет снова.
+const REC = {on: false, off: false};
+function recPaint(team){
+  $('rec').hidden = !REC.on || REC.off;
+  const b = $('recBtn');
+  b.hidden = !team || !REC.on;
+  b.textContent = REC.off ? 'Включить запись' : 'Не записывать';
+}
+$('recBtn').onclick = async () => {
+  const on = REC.off, b = $('recBtn');
+  b.disabled = true;
+  try {
+    await post('/api/rec', {code: S.code, h: S.h, on});
+    REC.off = !on;
+    recPaint(true);
+    toast(on ? 'Запись включена' : 'Запись выключена, записанное удаляется');
+  } catch (e) { toast('Не получилось: ' + e.message); }
+  b.disabled = false;
+};
+function toast(text, ms){
+  const t = $('toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, ms || 2600);
+}
+function paintBtn(b, on, kind){
+  b.innerHTML = on ? IC[kind] : IC[kind + 'Off'];
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = (on ? 'Выключить ' : 'Включить ') + (kind === 'mic' ? 'микрофон' : 'камеру');
+}
+
+// ------------------------------------------------------------ вход
+async function preview(){
+  // Каждый раз пробуем заново всё, что человек не выключал сам: доступ могли разрешить в адресной строке.
+  if (micWanted && !pvTracks.audio) micOn = true;
+  if (camWanted && !pvTracks.video) camOn = true;
+  paintBtn($('pMic'), micOn, 'mic'); paintBtn($('pCam'), camOn, 'cam');
+  const wantA = micOn && !pvTracks.audio, wantV = camOn && !pvTracks.video;
+  const AOPT = {echoCancellation: true, noiseSuppression: true, autoGainControl: true};
+  const VOPT = {facingMode: facing, resolution: VCAP};
+  if (wantA && wantV) {
+    // Один вопрос «разрешить микрофон и камеру» вместо двух подряд: браузер Xiaomi второй отклонял.
+    try {
+      for (const t of await LK.createLocalTracks({audio: AOPT, video: VOPT}))
+        if (t.kind === 'audio') pvTracks.audio = t; else pvTracks.video = t;
+    } catch (e) {}
+  }
+  if (micOn && !pvTracks.audio) {
+    try { pvTracks.audio = await LK.createLocalAudioTrack(AOPT); MERR.audio = ''; }
+    catch (e) { micOn = false; MERR.audio = e.name || 'Error'; }
+  } else if (pvTracks.audio) MERR.audio = '';
+  if (camOn && !pvTracks.video) {
+    try { pvTracks.video = await LK.createLocalVideoTrack(VOPT); MERR.video = ''; }
+    catch (e) { camOn = false; MERR.video = e.name || 'Error'; }
+  } else if (pvTracks.video) MERR.video = '';
+  if (pvTracks.video) { pvTracks.video.attach($('pv')); watchFit($('pv')); }
+  if (pvTracks.audio) meter(pvTracks.audio.mediaStreamTrack);
+  const msg = mediaHelp();
+  $('err').textContent = msg;
+  // кнопка повтора — при любой причине, кроме «устройства нет вовсе»: там повтор не поможет
+  $('allow').hidden = ![MERR.audio, MERR.video].some(n => n && !/NotFound|Overconstrained/.test(n));
+  paintBtn($('pMic'), micOn, 'mic'); paintBtn($('pCam'), camOn, 'cam');
+  $('pvOff').hidden = !!(camOn && pvTracks.video);
+  $('pv').hidden = !(camOn && pvTracks.video);
+  reportMedia();
+}
+// Понятная причина вместо «не дал доступ»: запрещено, нет устройства или занято другой программой.
+function mediaHelp(){
+  const kind = n => /Allowed|Security|Denied/.test(n) ? 'deny' : /NotFound|Overconstrained/.test(n) ? 'none'
+    : n ? 'busy' : '';
+  const a = kind(MERR.audio), v = kind(MERR.video), out = [];
+  if (a === 'deny' || v === 'deny') {
+    const what = a === 'deny' && v === 'deny' ? 'микрофону и камере' : a === 'deny' ? 'микрофону' : 'камере';
+    out.push('Браузер запретил доступ к ' + what + '. ' + (INAPP ? 'Надёжнее открыть ссылку в Chrome.'
+      : MOBILE ? 'Разрешите доступ в настройках сайта и нажмите кнопку ниже.'
+      : 'Нажмите на значок замка или камеры слева в адресной строке, выберите «Разрешить» и нажмите кнопку ниже.'));
+  }
+  if (a === 'none') out.push('Микрофон не найден: подключите наушники с микрофоном или гарнитуру.');
+  if (a === 'busy') out.push('Микрофон занят другой программой (Zoom, Телемост) или запрещён в настройках'
+    + (/Windows/.test(navigator.userAgent) ? ' Windows: Параметры → Конфиденциальность → Микрофон.' : ' системы.'));
+  if (v === 'busy' && a !== 'busy') out.push('Камера занята другой программой, войдёте без видео.');
+  if (v === 'none' && !out.length) out.push('Камера не найдена, войдёте без видео.');
+  if (a && a !== 'deny') out.push('Без микрофона вас не услышат.');
+  return out.join(' ');
+}
+function reportMedia(){
+  const key = MERR.audio + '|' + MERR.video;
+  if (key === '|' || key === merrSent) return;
+  merrSent = key;
+  try { navigator.sendBeacon('/api/q', new Blob([JSON.stringify({code: S.code, q: 'media', me: $('nm').value.trim(),
+    audio: MERR.audio, video: MERR.video, ua: navigator.userAgent.slice(0, 180)})], {type: 'application/json'})); } catch (e) {}
+}
+function meter(mst){
+  cancelAnimationFrame(meterRAF);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 256;
+    ctx.createMediaStreamSource(new MediaStream([mst])).connect(an);
+    const buf = new Uint8Array(an.frequencyBinCount), bars = $('meter').children;
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      const lvl = Math.min(5, Math.round(peak / 10));
+      [...bars].forEach((b, i) => { b.style.transform = 'scaleY(' + ((4 + i * 3.4) / 18).toFixed(2) + ')';
+        b.style.background = i < lvl ? '#C9A86E' : 'rgba(255,255,255,.35)'; });
+      meterRAF = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) {}
+}
+$('pMic').onclick = async () => {
+  micOn = !micOn; micWanted = micOn;
+  if (!micOn && pvTracks.audio) { pvTracks.audio.stop(); pvTracks.audio = null; cancelAnimationFrame(meterRAF);
+    [...$('meter').children].forEach(b => { b.style.transform = ''; b.style.background = 'rgba(255,255,255,.35)'; }); }
+  await preview();
+};
+$('pCam').onclick = async () => {
+  camOn = !camOn; camWanted = camOn;
+  if (!camOn && pvTracks.video) { pvTracks.video.stop(); pvTracks.video = null; }
+  await preview();
+};
+
+async function post(url, body){
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                              body: JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'сервер не ответил');
+  return d;
+}
+
+$('go').onclick = join;
+$('allow').onclick = async () => { micWanted = true; camWanted = true; await preview(); };
+$('nm').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('again').onclick = () => { $('bye').hidden = true; $('preCard').hidden = false; preview(); };
+
+function joinErr(e, attempt, url){
+  try { navigator.sendBeacon('/api/q', new Blob([JSON.stringify({code: S.code, q: 'joinerr', me: $('nm').value.trim(), n: attempt,
+    err: String((e && (e.message || e.name)) || e || '?').slice(0, 200), url: url || '', ua: navigator.userAgent})], {type: 'application/json'})); } catch (x) {}
+}
+
+async function join(){
+  if (typeof nsPrime === 'function' && NS) nsPrime();   // нажатие «Войти» – разрешение браузера на обработку звука
+  const name = $('nm').value.trim();
+  if (!name && !S.team) { $('nm').focus(); $('err').textContent = 'Напишите, как к вам обращаться.'; return; }
+  LS.set('meet_name', name);
+  $('go').disabled = true; $('go').textContent = 'Подключаю…';
+  // Нажатие «Войти» — ещё один повод спросить доступ: браузеры на ПК часто показывают вопрос только на нажатие.
+  if ((micWanted && !pvTracks.audio) || (camWanted && !pvTracks.video)) await preview();
+  $('err').textContent = '';
+  try {
+    const d = await post('/api/join', {code: S.code, name, h: S.h});
+    // Видео идёт тремя слоями (1080p / 720p / 360p). Зритель стартует с 720p (слабому каналу отправителя не падает
+    // на голову 1080p с первой секунды), через 30 с чистого приёма просит 1080p; сервер отдаёт лучший слой,
+    // какой пролезает в его канал (меряет фактическую пропускную способность, не задержку); своя проверка
+    // ниже опускает слой при потерях и рывках у зрителя, подъём после снижения откладывается всё дольше. Подбор слоя по размеру плитки выключен: он давал
+    // 360p в плитку на обычном мониторе — «мыло».
+    // Звук с избыточностью (RED): при потере пакета голос не рвётся.
+    // Не подключилось с первого раза – ещё две попытки, без нового нажатия (на iPhone «Войти» иногда не доходит
+    // до сервера с первого раза). Причина каждой неудачи уходит в журнал сервера.
+    let lastErr = null;
+    for (let i = 0; i < 3; i++) {
+      room = new Room({adaptiveStream: false, dynacast: true,
+        videoCaptureDefaults: {resolution: VCAP},
+        audioCaptureDefaults: {echoCancellation: true, noiseSuppression: true, autoGainControl: true},
+        publishDefaults: {red: true, dtx: true, ...VPUB}});
+      wire(room);
+      try { await room.connect(d.url, d.token); lastErr = null; break; }
+      catch (x) {
+        lastErr = x;
+        joinErr(x, i + 1, d.url);
+        room.removeAllListeners();
+        try { await room.disconnect(); } catch (_) {}
+        room = null;
+        if (i < 2) { $('go').textContent = 'Подключаю ещё раз…'; await new Promise(r => setTimeout(r, 1500)); }
+      }
+    }
+    if (lastErr) throw lastErr;
+    if (pvTracks.audio) await room.localParticipant.publishTrack(pvTracks.audio, {source: Track.Source.Microphone});
+    if (pvTracks.video) await room.localParticipant.publishTrack(pvTracks.video, {source: Track.Source.Camera, ...VPUB});
+    pvTracks = {audio: null, video: null};
+    cancelAnimationFrame(meterRAF);
+    $('pre').hidden = true; $('call').hidden = false;
+    $('copy').hidden = !d.team;
+    t0 = Date.now(); clearInterval(clockTimer); clockTimer = setInterval(clock, 1000); clock();
+    paintBtn($('cMic'), micOn, 'mic'); paintBtn($('cCam'), camOn, 'cam');
+    if (!room.canPlaybackAudio) $('unmute').hidden = false;
+    REC.on = !!d.record; REC.off = !!d.no_rec; recPaint(!!d.team);
+    render();
+    if (micWanted && !room.localParticipant.isMicrophoneEnabled) enableMic(false);
+    linkT0 = Date.now(); cpuHits = 0; DOWN.clear(); NETPROTO = ''; QS.prev.clear(); QS.win = {rxFps: 99, txFps: 99}; QS.n = 0;
+    clearInterval(statTimer); statTimer = setInterval(statsTick, 2000); statsTick();
+    clearInterval(weakTimer); weakTimer = setInterval(checkLink, 10000);
+    dialStart();
+  } catch (e) {
+    if (!room) joinErr(e, 0, '');
+    $('err').textContent = 'Не получилось войти: ' + e.message + '. Нажмите «Войти в созвон» ещё раз.';
+    if (room) { try { await room.disconnect(); } catch (x) {} room = null; }
+  } finally {
+    $('go').disabled = false; $('go').textContent = 'Войти в созвон';
+  }
+}
+
+// ------------------------------------------------------------ звонок
+function wire(r){
+  const re = () => render();
+  [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed,
+   RoomEvent.TrackUnsubscribed, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted,
+   RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished].forEach(ev => r.on(ev, re));
+  r.on(RoomEvent.LocalTrackPublished, pub => { if (pub.source === Track.Source.Microphone && pub.track) nsApply(pub.track); });
+  r.on(RoomEvent.TrackSubscribed, (track, pub) => {
+    if (track.kind === Track.Kind.Audio) $('audios').appendChild(track.attach());
+    else if (pub.source === Track.Source.Camera) { pub.setVideoQuality(VideoQuality.MEDIUM); DOWN.delete(pub.trackSid); }
+  });
+  r.on(RoomEvent.TrackUnsubscribed, (track, pub) => { track.detach().forEach(el => el.remove()); DOWN.delete(pub.trackSid); });
+  r.on(RoomEvent.ActiveSpeakersChanged, speakers => {
+    const ids = new Set(speakers.map(p => p.identity));
+    [document, PIP.win && PIP.win.document].forEach(d => d && d.querySelectorAll('.tile')
+      .forEach(t => t.classList.toggle('speaking', ids.has(t.dataset.id))));
+  });
+  // значок «Запись» – по своей записи звука (Egress здесь нет, room.isRecording всегда false)
+  r.on(RoomEvent.AudioPlaybackStatusChanged, () => { $('unmute').hidden = r.canPlaybackAudio; });
+  r.on(RoomEvent.DataReceived, onData);
+  r.on(RoomEvent.Reconnecting, () => { $('net').hidden = false; });
+  r.on(RoomEvent.Reconnected, () => { $('net').hidden = true; });
+  r.on(RoomEvent.ParticipantConnected, p => { dialStop(); toast((p.name || 'Участник') + ' в созвоне'); });
+  r.on(RoomEvent.ParticipantDisconnected, p => toast((p.name || 'Участник') + ' вышел'));
+  r.on(RoomEvent.Disconnected, () => leaveUI());
+}
+// Качество связи: у себя — плашка «Слабая связь», у собеседника — пометка на плитке.
+// Каждое ухудшение уходит в журнал службы с цифрами канала, чтобы разбирать жалобы по фактам.
+const WEAK = new Set();
+// По какому транспорту идёт медиа: udp или tcp. TCP — запасной путь, когда UDP до сервера не дошёл: каждая потеря
+// пакета задерживает весь поток (задержка сотни мс при «0% потерь»), поэтому на TCP картинку держим не выше 720p.
+function protoOf(rep){
+  const m = {}; let sel = '', pair = null;
+  rep.forEach(s => { m[s.id] = s; if (s.type === 'transport' && s.selectedCandidatePairId) sel = s.selectedCandidatePairId; });
+  rep.forEach(s => { if (s.type === 'candidate-pair' && (sel ? s.id === sel : s.nominated && s.state === 'succeeded')) pair = s; });
+  const lc = pair && m[pair.localCandidateId];
+  return lc && lc.protocol ? lc.protocol : '';
+}
+async function uplink(){
+  try {
+    const pub = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+    const rep = pub && pub.track ? await pub.track.getRTCStatsReport() : null;
+    let o = rep ? {proto: protoOf(rep)} : {};
+    rep && rep.forEach(s => { if (s.type === 'remote-inbound-rtp') o = {proto: o.proto,
+      rtt: Math.round((s.roundTripTime || 0) * 1000), loss: Math.round((s.fractionLost || 0) * 1000) / 10,
+      jitter: Math.round((s.jitter || 0) * 1000)}; });
+    return o;
+  } catch (e) { return {}; }
+}
+// Оценка связи раз в 10 с — только по фактам, задержка сама по себе не повод (дальний канал ~260 мс при 0% потерь
+// раньше зря срезал картинку до 360p).
+// Отправка: потери пакетов по пути к серверу и что браузер реально шлёт. При нехватке канала браузер сам
+// гасит верхний слой (1080p → 720p → 360p), при перегрузке процессора камера переходит на 720p.
+// «Слабая связь» у себя и пометка у собеседников — потери от 3% или канал не тянет даже 720p.
+// Приём: у каждого собеседника считаем потери, рывки и выброшенные кадры; плохо — слой ниже, 30 с чисто — выше.
+let weakMe = false, weakTimer = null, cpuHits = 0, linkT0 = 0;
+let NETPROTO = '';  // udp / tcp — по чему идёт мой канал к серверу
+const capQ = () => NETPROTO === 'tcp' ? VideoQuality.MEDIUM : VideoQuality.HIGH;
+// trackSid → {q: запрошенный слой, ok: проверок подряд без проблем, until: до какого времени не поднимать,
+// hold: на сколько зависнуть после следующего снижения (удваивается), last: прошлые счётчики}
+const DOWN = new Map();
+async function sending(){
+  const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+  if (!pub || !pub.track || pub.isMuted) return {};
+  const rep = await pub.track.getRTCStatsReport().catch(() => null);
+  let top = null;
+  rep && rep.forEach(s => { if (s.type === 'outbound-rtp' && s.kind === 'video' && s.framesPerSecond > 0
+    && (!top || (s.frameHeight || 0) > (top.frameHeight || 0))) top = s; });
+  if (!top) return {track: pub.track};
+  return {track: pub.track, sentH: Math.min(top.frameWidth || 0, top.frameHeight || 0),
+          fps: Math.round(top.framesPerSecond), lim: top.qualityLimitationReason || 'none'};
+}
+async function receiving(p){
+  const pub = p.getTrackPublication(Track.Source.Camera);
+  if (!pub || !pub.track || pub.isMuted) return;
+  const rep = await pub.track.getRTCStatsReport().catch(() => null);
+  let s = null; rep && rep.forEach(x => { if (x.type === 'inbound-rtp' && x.kind === 'video') s = x; });
+  if (!s) return;
+  const d = DOWN.get(pub.trackSid) || {q: VideoQuality.MEDIUM, ok: 0, until: 0, hold: 60000, last: null};
+  const L = d.last; d.last = {lost: s.packetsLost || 0, recv: s.packetsReceived || 0,
+    frz: s.totalFreezesDuration || 0, drop: s.framesDropped || 0, dec: s.framesDecoded || 0};
+  DOWN.set(pub.trackSid, d);
+  if (!L) return;
+  const lost = d.last.lost - L.lost, recv = d.last.recv - L.recv, dec = d.last.dec - L.dec;
+  const loss = recv + lost > 0 ? lost / (recv + lost) * 100 : 0;
+  const frz = d.last.frz - L.frz, drop = dec > 0 ? (d.last.drop - L.drop) / dec * 100 : 0;
+  const cap = capQ();
+  if (d.q > cap) { d.q = cap; pub.setVideoQuality(cap); }
+  // рывки — по суммарной длительности остановок кадра за окно, а не по их числу
+  const bad = loss >= 5 || frz >= 0.5 || drop >= 20, now = Date.now();
+  if (bad && d.q > VideoQuality.LOW) {
+    // каждое следующее снижение откладывает подъём вдвое дольше (1, 2, 4… до 10 мин): слой не должен прыгать
+    d.q--; d.ok = 0; d.until = now + d.hold; d.hold = Math.min(d.hold * 2, 600000); pub.setVideoQuality(d.q);
+    beacon({who: p.name, q: 'down', loss: Math.round(loss * 10) / 10, frz: Math.round(frz * 10) / 10, drop: Math.round(drop), layer: d.q}); }
+  else if (!bad && d.q < cap && now >= d.until && ++d.ok >= 3) { d.q++; d.ok = 0; pub.setVideoQuality(d.q); }
+  else if (bad) d.ok = 0;
+}
+function beacon(o){
+  try { navigator.sendBeacon('/api/q', new Blob([JSON.stringify({code: S.code, me: room.localParticipant.name, ...o})],
+    {type: 'application/json'})); } catch (e) {}
+}
+async function checkLink(){
+  if (!room) return;
+  const [st, tx] = await Promise.all([uplink(), sending().catch(() => ({}))]);
+  room.remoteParticipants.forEach(p => receiving(p).catch(() => {}));
+  if (st.proto && st.proto !== NETPROTO) { NETPROTO = st.proto;
+    if (NETPROTO === 'tcp') beacon({who: room.localParticipant.name, q: 'tcp', rtt: st.rtt, loss: st.loss}); }
+  // Процессор не успевает сжимать 1080p (слабый ноутбук, старый телефон) — две проверки подряд: камера на 720p.
+  cpuHits = tx.lim === 'cpu' ? cpuHits + 1 : 0;
+  if (cpuHits >= 2 && tx.track) {
+    const h = tx.track.mediaStreamTrack.getSettings().height || 0, w = tx.track.mediaStreamTrack.getSettings().width || 0;
+    cpuHits = 0;
+    if (Math.min(w, h) > 720) try { await tx.track.restartTrack({facingMode: facing, resolution: VPRE.h720.resolution});
+      beacon({who: room.localParticipant.name, q: 'cpu', sentH: tx.sentH, fps: tx.fps}); } catch (e) {}
+  }
+  // Канал не тянет даже 720p: браузер упёрся в скорость, а кто-то смотрит. Первые 30 с не считаем — разгон.
+  const thin = tx.lim === 'bandwidth' && tx.sentH > 0 && tx.sentH < 700 && room.remoteParticipants.size > 0
+    && Date.now() - linkT0 > 30000;
+  const weak = (st.loss || 0) >= 3 || thin;
+  if (weak === weakMe) return;
+  weakMe = weak; $('weak').hidden = !weak;
+  if (weak) WEAK.add(room.localParticipant.identity); else WEAK.delete(room.localParticipant.identity);
+  markWeak();
+  try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({weak})), {reliable: true, topic: 'q'}); } catch (e) {}
+  if (weak) beacon({who: room.localParticipant.name, q: 'poor', ...st, sentH: tx.sentH, fps: tx.fps, lim: tx.lim});
+}
+// ------------------------------------------------ качество видео сверху справа
+// Раз в 2 с: что приходит (худший из собеседников) и что уходит у меня; раз в 30 с строка в журнал службы с цифрами,
+// чтобы разбирать звонки по фактам, а не по ощущениям.
+const QS = {prev: new Map(), win: {rxFps: 99, txFps: 99}, n: 0, busy: false};
+let statTimer = null;
+function setVq(cls, text, title){
+  const el = $('vq'); el.className = 'pill vq' + (cls ? ' ' + cls : ''); $('vqt').textContent = text;
+  if (title) el.title = title;
+}
+function kbps(key, bytes, now){
+  const p = QS.prev.get(key); QS.prev.set(key, {bytes, now});
+  return p && now > p.now ? Math.round((bytes - p.bytes) * 8 / (now - p.now)) : 0;     // байты за мс -> кбит/с
+}
+async function statsTick(){
+  if (!room || QS.busy) return;
+  QS.busy = true;
+  try {
+    const now = Date.now();
+    // отправка: самый большой слой, который реально идёт
+    let tx = null;
+    const cam = room.localParticipant.getTrackPublication(Track.Source.Camera);
+    if (cam && cam.track && !cam.isMuted) {
+      const rep = await cam.track.getRTCStatsReport().catch(() => null);
+      let top = null, bytes = 0;
+      rep && rep.forEach(x => { if (x.type === 'outbound-rtp' && x.kind === 'video') { bytes += x.bytesSent || 0;
+        if (x.framesPerSecond > 0 && (!top || (x.frameHeight || 0) > (top.frameHeight || 0))) top = x; } });
+      if (top) tx = {h: Math.min(top.frameWidth || 0, top.frameHeight || 0), fps: Math.round(top.framesPerSecond),
+                     kbps: kbps('tx', bytes, now), lim: top.qualityLimitationReason || 'none'};
+    }
+    // приём: худший из собеседников
+    let rx = null, lossPct = 0;
+    for (const p of room.remoteParticipants.values()) {
+      const pub = p.getTrackPublication(Track.Source.Camera);
+      if (!pub || !pub.track || pub.isMuted) continue;
+      const rep = await pub.track.getRTCStatsReport().catch(() => null);
+      let s = null; rep && rep.forEach(x => { if (x.type === 'inbound-rtp' && x.kind === 'video') s = x; });
+      if (!s || !s.frameHeight) continue;
+      const cur = {h: Math.min(s.frameWidth || 0, s.frameHeight || 0), fps: Math.round(s.framesPerSecond || 0),
+                   kbps: kbps('rx' + pub.trackSid, s.bytesReceived || 0, now)};
+      const lp = QS.prev.get('lp' + pub.trackSid); QS.prev.set('lp' + pub.trackSid, {lost: s.packetsLost || 0, recv: s.packetsReceived || 0});
+      if (lp) { const l = (s.packetsLost || 0) - lp.lost, r = (s.packetsReceived || 0) - lp.recv; if (l + r > 0) lossPct = Math.max(lossPct, l / (l + r) * 100); }
+      if (!rx || cur.h < rx.h || (cur.h === rx.h && cur.fps < rx.fps)) rx = cur;
+    }
+    QSENT = tx ? tx.h : 0; showRes();
+    if (rx) QS.win.rxFps = Math.min(QS.win.rxFps, rx.fps);
+    if (tx) QS.win.txFps = Math.min(QS.win.txFps, tx.fps);
+    // оценка: зелёный — картинка 720p+ и плавная, жёлтый — 360p+ и 10+ кадров, красный — хуже или канал на TCP
+    const worst = [rx, tx].filter(Boolean);
+    const tcp = NETPROTO === 'tcp';
+    let cls = 'good';
+    if (worst.some(v => v.h < 720 || v.fps < 15) || tcp) cls = 'ok';
+    if (worst.some(v => v.h < 360 || v.fps < 8) || lossPct >= 10) cls = 'bad';
+    const lab = v => v ? v.h + 'p' + (v.fps && v.fps < 15 ? ' ' + v.fps + ' к/с' : '') : '—';
+    const text = (remoteCount() ? '↓ ' + lab(rx) : '') + (remoteCount() ? '  ' : '') + '↑ ' + (cam && !cam.isMuted ? lab(tx) : 'выкл')
+               + (tcp ? ' · TCP' : '');
+    const tip = 'Получаю: ' + (rx ? `${rx.h}p, ${rx.fps} к/с, ${rx.kbps} кбит/с` + (lossPct ? `, потери ${lossPct.toFixed(1)}%` : '') : 'видео нет')
+              + '\nОтправляю: ' + (tx ? `${tx.h}p, ${tx.fps} к/с, ${tx.kbps} кбит/с` + (tx.lim !== 'none' ? ` (упор: ${tx.lim})` : '') : 'камера выключена')
+              + '\nКанал: ' + (NETPROTO ? NETPROTO.toUpperCase() : '…');
+    setVq(cls, text, tip);
+    QS.n++;
+    if (QS.n % 15 === 0) {      // раз в 30 с: строка в журнал службы
+      beacon({q: 'stat', rx: rx ? `${rx.h}p@${rx.fps} ${rx.kbps}k` : '-', rxmin: QS.win.rxFps === 99 ? '' : QS.win.rxFps,
+              tx: tx ? `${tx.h}p@${tx.fps} ${tx.kbps}k` : '-', txmin: QS.win.txFps === 99 ? '' : QS.win.txFps,
+              lim: tx ? tx.lim : '', proto: NETPROTO, loss: Math.round(lossPct * 10) / 10});
+      QS.win = {rxFps: 99, txFps: 99};
+    }
+  } catch (e) {} finally { QS.busy = false; }
+}
+function remoteCount(){ let n = 0; room && room.remoteParticipants.forEach(p => { if (p.getTrackPublication(Track.Source.Camera)) n++; }); return n; }
+
+// Разрешение в углу плитки: у себя — что реально уходит, у собеседника — что пришло.
+let QSENT = 0;
+function showRes(){
+  [document, PIP.win && PIP.win.document].forEach(d => d && d.querySelectorAll('.tile').forEach(t => {
+    const v = t.querySelector('video'), r = t.querySelector('.res'); if (!r) return;
+    const h = t.classList.contains('me') ? QSENT : (v && !v.hidden ? Math.min(v.videoWidth, v.videoHeight) : 0);
+    r.hidden = !(h > 0 && !v.hidden); if (h > 0) r.textContent = (h >= 1000 ? '1080' : h >= 700 ? '720' : h) + 'p';
+  }));
+}
+function markWeak(){
+  [document, PIP.win && PIP.win.document].forEach(d => d && d.querySelectorAll('.tile')
+    .forEach(t => t.classList.toggle('weak', WEAK.has(t.dataset.id))));
+}
+function onData(payload, participant, kind, topic){
+  if (topic !== 'q' || !participant) return;
+  try { const m = JSON.parse(new TextDecoder().decode(payload));
+    if (m.weak) WEAK.add(participant.identity); else WEAK.delete(participant.identity); markWeak(); } catch (e) {}
+}
+function clock(){
+  const s = Math.floor((Date.now() - t0) / 1000), h = Math.floor(s / 3600);
+  const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+  $('clock').textContent = (h ? h + ':' : '') + mm + ':' + ss;
+}
+// Вертикальный кадр (телефон в руке) в горизонтальной плитке при «cover» превращался в узкую полосу
+// посередине — лицо крупным планом. Такой кадр показываем целиком.
+function fitVideo(v){ const w = v.videoWidth, h = v.videoHeight; v.classList.toggle('fit', !!(w && h && w / h < 1.05)); }
+function watchFit(v){
+  if (!v._fit) { v._fit = 1; v.addEventListener('resize', () => fitVideo(v)); v.addEventListener('loadedmetadata', () => fitVideo(v)); }
+  fitVideo(v);
+}
+function initials(n){
+  const p = String(n || '?').trim().split(/\s+/);
+  return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase();
+}
+function tileFor(p, me, root){
+  let t = (root || $('grid')).querySelector(`.tile[data-id="${CSS.escape(p.identity)}"]`);
+  if (!t) {
+    t = document.createElement('div'); t.className = 'tile' + (me ? ' me' : '') + (WEAK.has(p.identity) ? ' weak' : ''); t.dataset.id = p.identity;
+    t.innerHTML = '<video autoplay playsinline muted></video><div class="ava"><span></span></div><div class="nm"></div><div class="res" hidden></div>';
+  }
+  const pub = p.getTrackPublication(Track.Source.Camera);
+  const v = t.querySelector('video');
+  const has = pub && pub.track && !pub.isMuted;
+  if (has) { if (v._tr !== pub.track) { pub.track.attach(v); v._tr = pub.track; } watchFit(v); if (!me && !v._res) { v._res = 1; v.addEventListener('resize', showRes); } }
+  else if (v._tr) { v._tr.detach(v); v._tr = null; }
+  v.hidden = !has; t.querySelector('.ava').hidden = !!has;
+  t.querySelector('.ava span').textContent = initials(p.name || p.identity);
+  const mic = p.getTrackPublication(Track.Source.Microphone);
+  const muted = !mic || mic.isMuted;
+  t.querySelector('.nm').innerHTML = (muted ? IC.micOff : '') + '<b>' + esc((p.name || 'Гость') + (me ? ' (вы)' : '')) + '</b>';
+  return t;
+}
+function render(){
+  if (!room) return;
+  // Пока созвон в маленьком окне, здесь видео гасим: оно живёт в одном месте.
+  const mini = !!PIP.win;
+  $('pipPh').hidden = !mini; $('stage').hidden = mini; $('ctrls').hidden = mini;
+  if (mini) {
+    $('grid').querySelectorAll('video').forEach(v => { if (v._tr) { v._tr.detach(v); v._tr = null; } });
+    const sc = $('screen'); if (sc._tr) { sc._tr.detach(); sc.innerHTML = ''; sc._tr = null; }
+    const n = room.remoteParticipants.size + 1;
+    $('cnt').textContent = n + ' ' + plural(n, 'участник', 'участника', 'участников');
+    renderPip();
+    return;
+  }
+  const people = [[room.localParticipant, true],
+    ...[...room.remoteParticipants.values()].map(p => [p, false])];
+  const grid = $('grid'), keep = new Set();
+  people.forEach(([p, me]) => { const t = tileFor(p, me); keep.add(t); if (t.parentNode !== grid) grid.appendChild(t); });
+  [...grid.children].forEach(c => { if (!keep.has(c)) c.remove(); });
+  // Демонстрация экрана — на главный экран, плитки уходят сбоку.
+  let share = null;
+  people.forEach(([p]) => { const s = p.getTrackPublication(Track.Source.ScreenShare);
+    if (s && s.track && !s.isMuted && !share) share = s.track; });
+  const sc = $('screen');
+  if (share) {
+    if (sc._tr !== share) { sc.innerHTML = ''; const v = share.attach(); v.muted = true; sc.appendChild(v); sc._tr = share; }
+  } else if (sc._tr) { sc._tr.detach(); sc.innerHTML = ''; sc._tr = null; }
+  sc.hidden = !share; $('stage').classList.toggle('sharing', !!share);
+  const n = people.length, narrow = innerWidth < 761;
+  const cols = share ? 1 : narrow ? (n <= 2 ? 1 : 2) : (n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4);
+  grid.style.setProperty('--cols', cols);
+  grid.style.setProperty('--rows', share ? 1 : Math.ceil(n / cols));
+  $('cnt').textContent = n + ' ' + plural(n, 'участник', 'участника', 'участников');
+  $('cTitle').textContent = S.title ? S.brand + ' · ' + S.title : S.brand + ' · созвон';
+  const me = room.localParticipant;
+  $('nomic').hidden = !(micWanted && !me.isMicrophoneEnabled);
+  paintBtn($('cMic'), me.isMicrophoneEnabled, 'mic');
+  paintBtn($('cCam'), me.isCameraEnabled, 'cam');
+  $('cShare').classList.toggle('on-share', me.isScreenShareEnabled);
+  renderPip();
+}
+addEventListener('resize', () => render());
+function plural(n, a, b, c){ const m = n % 10, h = n % 100;
+  return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; }
+
+$('cMic').onclick = async () => { const on = !room.localParticipant.isMicrophoneEnabled;
+  micWanted = on;
+  if (on) { await enableMic(true); return; }
+  try { await room.localParticipant.setMicrophoneEnabled(false); micOn = false; } catch (e) {}
+  render(); };
+// Микрофон должен быть включён, а его нет (браузер не дал доступ) — пробуем ещё раз; не вышло — плашка с кнопкой.
+async function enableMic(loud){
+  try { await room.localParticipant.setMicrophoneEnabled(true); micOn = true; }
+  catch (e) { if (loud) toast(INAPP ? 'Браузер не даёт микрофон. Откройте ссылку в Chrome.' : 'Микрофон недоступен: разрешите его в настройках сайта.', 5000); }
+  render();
+}
+$('nomicBtn').onclick = () => enableMic(true);
+$('cCam').onclick = async () => { const on = !room.localParticipant.isCameraEnabled;
+  try { await room.localParticipant.setCameraEnabled(on, {facingMode: facing}); camOn = on; }
+  catch (e) { toast('Камера недоступна: проверьте разрешение в браузере'); } render(); };
+$('cFlip').onclick = async () => {
+  const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+  if (!pub || !pub.track) return;
+  facing = facing === 'user' ? 'environment' : 'user';
+  try { await pub.track.restartTrack({facingMode: facing}); } catch (e) { toast('Вторую камеру включить не вышло'); }
+  document.querySelector('.tile.me')?.classList.toggle('me', facing === 'user');
+};
+$('cShare').onclick = async () => { const on = !room.localParticipant.isScreenShareEnabled;
+  try { await room.localParticipant.setScreenShareEnabled(on, {audio: true}); }
+  catch (e) { if (on) toast('Демонстрация не началась'); } render(); };
+$('cLeave').onclick = async () => { if (room) await room.disconnect(); };
+$('unmuteBtn').onclick = async () => { try { await room.startAudio(); } catch (e) {} $('unmute').hidden = true; };
+$('copy').onclick = async () => {
+  const link = location.origin + '/' + S.code;
+  try { await navigator.clipboard.writeText(link); toast('Ссылка для гостей скопирована'); }
+  catch (e) { prompt('Ссылка для гостей', link); }
+};
+
+// ------------------------------------------------------------ маленькое окно
+// Свернул созвон и ушёл в презентацию — поверх всех
+// программ висит маленькое окошко с собеседником. Его можно двигать и
+// растягивать, а в нём выбрать, кого показывать. В Chrome окошко открывается
+// и само, когда уходите с вкладки созвона.
+const PIP = {win: null, hide: new Set(), hideSelf: LS.get('meet_pip_self') !== '1'};
+function people(){
+  return [[room.localParticipant, true], ...[...room.remoteParticipants.values()].map(p => [p, false])];
+}
+function pipHidden(p, me){ return me ? PIP.hideSelf : PIP.hide.has(p.identity); }
+async function openPip(){
+  if (!room) return;
+  if (PIP.win) { try { PIP.win.focus(); } catch (e) {} return; }
+  if ('documentPictureInPicture' in window) {
+    try {
+      const w = await documentPictureInPicture.requestWindow({width: 360, height: 270});
+      PIP.win = w;
+      const d = w.document;
+      d.head.innerHTML = '<meta charset="utf-8"><title>' + esc(S.brand) + ' · созвон</title>'
+        + [...document.querySelectorAll('style')].map(x => x.outerHTML).join('');
+      d.body.className = 'pip-body';
+      d.body.innerHTML = `<div class="pip-grid" id="pg"></div><div class="pip-menu" id="pm" hidden></div>
+        <div class="pip-bar">
+          <button class="rb" id="pbMic" type="button"></button>
+          <button class="rb" id="pbCam" type="button"></button>
+          <button class="rb" id="pbWho" type="button" title="Кого показывать">${IC.who}</button>
+          <button class="rb" id="pbBack" type="button" title="Развернуть созвон">${IC.expand}</button>
+          <button class="rb leave" id="pbLeave" type="button" title="Выйти из созвона">${$('cLeave').innerHTML}</button>
+        </div>`;
+      const g = id => d.getElementById(id);
+      g('pbMic').onclick = () => $('cMic').click();
+      g('pbCam').onclick = () => $('cCam').click();
+      g('pbLeave').onclick = () => $('cLeave').click();
+      g('pbBack').onclick = () => { w.close(); window.focus(); };
+      g('pbWho').onclick = () => { const m = g('pm'); m.hidden = !m.hidden; g('pbWho').classList.toggle('on-share', !m.hidden);
+        if (!m.hidden) pipMenu(); };
+      g('pm').onchange = e => {
+        const id = e.target.dataset.id; if (!id) return;
+        if (id === 'self') { PIP.hideSelf = !e.target.checked; LS.set('meet_pip_self', PIP.hideSelf ? '0' : '1'); }
+        else if (e.target.checked) PIP.hide.delete(id); else PIP.hide.add(id);
+        renderPip();
+      };
+      w.addEventListener('resize', () => renderPip());
+      w.addEventListener('pagehide', () => {
+        d.querySelectorAll('video').forEach(v => { if (v._tr) v._tr.detach(v); });
+        PIP.win = null; $('cPip').classList.remove('on-share');
+        render();
+      });
+      $('cPip').classList.add('on-share');
+      render();
+      return;
+    } catch (e) { PIP.win = null; }
+  }
+  // Safari, Firefox, телефоны: системное окошко с одним видео.
+  const v = [...$('grid').querySelectorAll('.tile:not(.me) video')].find(x => !x.hidden && x._tr)
+    || $('screen').querySelector('video') || [...$('grid').querySelectorAll('video')].find(x => !x.hidden && x._tr);
+  if (v && document.pictureInPictureEnabled && v.requestPictureInPicture) {
+    try { await v.requestPictureInPicture(); return; } catch (e) {}
+  }
+  toast('Здесь маленькое окно получится, только когда у собеседника включена камера. Удобнее всего это работает в Chrome.', 4500);
+}
+function pipMenu(){
+  const m = PIP.win.document.getElementById('pm');
+  m.innerHTML = '<div class="h">Кого показывать в окошке</div>' + people().map(([p, me]) =>
+    `<label><input type="checkbox" data-id="${esc(me ? 'self' : p.identity)}"${pipHidden(p, me) ? '' : ' checked'}>
+      ${esc((p.name || 'Гость') + (me ? ' (вы)' : ''))}</label>`).join('');
+}
+function renderPip(){
+  const w = PIP.win; if (!w || !room) return;
+  const d = w.document, g = d.getElementById('pg'); if (!g) return;
+  const shown = people().filter(([p, me]) => !pipHidden(p, me));
+  const keep = new Set();
+  shown.forEach(([p, me]) => { const t = tileFor(p, me, g); keep.add(t); if (t.parentNode !== g) g.appendChild(t); });
+  [...g.children].forEach(c => { if (keep.has(c)) return;
+    const v = c.querySelector && c.querySelector('video'); if (v && v._tr) v._tr.detach(v); c.remove(); });
+  if (!shown.length) g.insertAdjacentHTML('beforeend',
+    '<div class="pip-empty">Все скрыты.<br>Нажмите «Кого показывать».</div>');
+  const n = shown.length, wide = w.innerWidth > w.innerHeight * 1.25;
+  g.style.setProperty('--cols', n <= 1 ? 1 : n === 2 ? (wide ? 2 : 1) : 2);
+  const me = room.localParticipant;
+  paintBtn(d.getElementById('pbMic'), me.isMicrophoneEnabled, 'mic');
+  paintBtn(d.getElementById('pbCam'), me.isCameraEnabled, 'cam');
+  const pm = d.getElementById('pm'); if (pm && !pm.hidden) pipMenu();
+}
+$('cPip').onclick = () => openPip();
+$('pipBack').onclick = () => { if (PIP.win) PIP.win.close(); };
+// Вернулись на вкладку созвона — маленькое окно больше не нужно.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && PIP.win && PIP.leftTab) PIP.win.close();
+  PIP.leftTab = document.visibilityState === 'hidden' && !!PIP.win;
+});
+try { navigator.mediaSession.setActionHandler('enterpictureinpicture', () => openPip()); } catch (e) {}
+
+// ------------------------------------------------------------ гудки звонящему
+// Ссылка с ?call=1 (звонок из вашей системы): пока в комнате никого, звонящий слышит гудки – 425 Гц, 1 с звук /
+// 4 с тишина, как в телефоне. Кто-то вошёл – гудки стихают. Через 40 секунд – «Никто не ответил».
+const DIAL = {ctx: null, timer: 0, stopAt: 0, on: false};
+function dialBeep(){
+  const c = DIAL.ctx; if (!c) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+  o.frequency.value = 425; o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .03);
+  g.gain.setValueAtTime(.12, t + .97); g.gain.linearRampToValueAtTime(0, t + 1);
+  o.start(t); o.stop(t + 1.02);
+}
+function dialStart(){
+  if (!new URLSearchParams(location.search).get('call') || DIAL.on || !room || room.remoteParticipants.size) return;
+  DIAL.on = true; DIAL.stopAt = Date.now() + 40000;
+  try { DIAL.ctx = DIAL.ctx || new (window.AudioContext || window.webkitAudioContext)(); DIAL.ctx.resume(); } catch (e) { DIAL.ctx = null; }
+  $('dialTxt').textContent = 'Вызываем…'; $('dial').hidden = false;
+  dialBeep();
+  DIAL.timer = setInterval(() => {
+    if (Date.now() >= DIAL.stopAt) { dialStop(); toast('Никто не ответил. Можно подождать здесь или выйти.', 5000); return; }
+    dialBeep();
+  }, 5000);
+}
+function dialStop(){
+  if (!DIAL.on) return;
+  DIAL.on = false; clearInterval(DIAL.timer); $('dial').hidden = true;
+}
+
+function leaveUI(){
+  dialStop();
+  clearInterval(clockTimer); clearInterval(weakTimer); clearInterval(statTimer); setVq('', 'Видео…'); weakMe = false; WEAK.clear(); DOWN.clear(); QSENT = 0; NETPROTO = ''; $('weak').hidden = true;
+  $('nomic').hidden = true;
+  if (PIP.win) PIP.win.close();
+  $('grid').innerHTML = ''; $('screen').innerHTML = ''; $('audios').innerHTML = '';
+  $('call').hidden = true; $('pre').hidden = false;
+  $('preCard').hidden = true; $('bye').hidden = false;
+  room = null;
+}
+
+// ------------------------------------------------------------ старт
+if (S.gone) {
+  $('preCard').hidden = true; $('gone').hidden = false;
+} else {
+  $('ttl').textContent = S.title || 'Видеосозвон';
+  if (S.record === false) $('recNote').hidden = true;   // запись выключена во всей службе – не обещаем её
+  $('sub').textContent = S.team
+    ? 'Вы ведущий. Запись и расшифровка включатся сами, разбор появится в Scriba.'
+    : 'Проверьте камеру и микрофон и заходите. Ничего устанавливать не нужно.';
+  $('nm').value = S.name || LS.get('meet_name') || '';
+  if (INAPP) {
+    const ch = $('chrome'); ch.hidden = false;
+    ch.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
+  preview();
+  // Запись раскачивается 10–20 секунд — запускаем, пока человек на этом экране.
+  post('/api/warm', {code: S.code}).catch(() => {});
+}
+
+// ------------------------------------------------------------ шумоподавление
+// Нейросеть RNNoise (static/ns, MIT) вырезает из
+// микрофона клавиатуру, улицу, вентилятор и голоса фоном, голос оставляет. Кнопка включает и выключает
+// (выбор помнит браузер). Встроенное шумоподавление браузера работает всегда – RNNoise поверх него.
+// RNNoise поверх шумоподавления браузера на мобильном интернете даёт
+// «подводный», булькающий голос. По умолчанию выключено – работает встроенное шумоподавление браузера; кнопкой можно включить.
+const NS = {on: LS.get('meet_ns') === '1', ctx: null, wasm: null, ready: null};
+const NS_IC = {
+  on: '<svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><path d="M19 3.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none"/></svg>',
+  off: '<svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/><path d="M4 4l16 16"/></svg>'};
+function nsPaint(){
+  const b = $('cNs');
+  b.innerHTML = NS.on ? NS_IC.on : NS_IC.off;
+  b.classList.toggle('off', !NS.on);
+  b.setAttribute('aria-pressed', NS.on ? 'true' : 'false');
+  b.title = NS.on ? 'Шумоподавление включено – выключить' : 'Шумоподавление выключено – включить';
+}
+function nsLoad(){
+  if (NS.ready) return NS.ready;
+  NS.ready = (async () => {
+    if (!window.AudioWorkletNode) throw new Error('нет AudioWorklet');
+    if (!NS.ctx) NS.ctx = new AudioContext({sampleRate: 48000});
+    const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+    const [buf] = await Promise.all([
+      fetch('/static/ns/' + (simd ? 'rnnoise_simd.wasm' : 'rnnoise.wasm')).then(r => { if (!r.ok) throw new Error('wasm ' + r.status); return r.arrayBuffer(); }),
+      NS.ctx.audioWorklet.addModule('/static/ns/rnnoise-worklet.js')]);
+    NS.wasm = buf;
+  })();
+  NS.ready.catch(() => { NS.ready = null; });
+  return NS.ready;
+}
+function nsProcessor(){
+  const p = {name: 'rnnoise', processedTrack: undefined, nodes: []};
+  p.init = async ({track, audioContext}) => {
+    const src = audioContext.createMediaStreamSource(new MediaStream([track]));
+    const node = new AudioWorkletNode(audioContext, '@sapphi-red/web-noise-suppressor/rnnoise',
+      {processorOptions: {maxChannels: 1, wasmBinary: NS.wasm.slice(0)}});
+    const dst = audioContext.createMediaStreamDestination();
+    src.connect(node); node.connect(dst);
+    p.nodes = [src, node, dst];
+    p.processedTrack = dst.stream.getAudioTracks()[0];
+  };
+  p.destroy = async () => {
+    p.nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+    if (p.nodes[1]) p.nodes[1].port.postMessage('destroy');
+    p.nodes = []; p.processedTrack = undefined;
+  };
+  p.restart = async opts => { await p.destroy(); await p.init(opts); };
+  return p;
+}
+// Браузер может не запустить обработку звука (нет нажатия, Safari) – тогда обработчик отдаёт тишину.
+// Поэтому: обработка не запущена или встала – микрофон сразу идёт напрямую,
+// шумоподавление включится само при следующем нажатии на странице.
+NS.track = null;
+function nsPrime(){   // вызывается прямо в обработчике нажатия: так браузер разрешает запустить обработку звука
+  try {
+    if (!NS.ctx && window.AudioWorkletNode) NS.ctx = new AudioContext({sampleRate: 48000});
+    if (NS.ctx && NS.ctx.state !== 'running') NS.ctx.resume().catch(() => {});
+  } catch (e) {}
+}
+async function nsRaw(track){ try { if (track && track.getProcessor && track.getProcessor()) await track.stopProcessor(); } catch (e) {} }
+['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, () => {
+  if (!NS.on || !NS.track) return;
+  nsPrime();
+  if (NS.ctx && NS.ctx.state !== 'running') setTimeout(() => nsApply(NS.track), 300);
+}, true));
+async function nsApply(track){
+  if (!track) return;
+  NS.track = track;
+  try {
+    if (!NS.on) { await nsRaw(track); return; }
+    nsPrime();
+    await nsLoad();
+    if (NS.ctx.state !== 'running') await Promise.race([NS.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 500))]);
+    if (NS.ctx.state !== 'running') { await nsRaw(track); return; }   // обработка не запущена – говорим без неё
+    if (!NS.watch) {
+      NS.watch = true;
+      NS.ctx.addEventListener('statechange', () => { if (NS.ctx.state !== 'running' && NS.track) nsRaw(NS.track); });
+    }
+    if (track.getProcessor && track.getProcessor()) return;
+    track.setAudioContext(NS.ctx);
+    await track.setProcessor(nsProcessor());
+  } catch (e) {
+    await nsRaw(track);
+    console.warn('шумоподавление не включилось', e);
+    if (NS.on) toast('Шумоподавление не включилось в этом браузере – работает обычное');
+  }
+}
+$('cNs').onclick = async () => {
+  NS.on = !NS.on;
+  LS.set('meet_ns', NS.on ? '1' : '0');
+  nsPaint();
+  const pub = room && room.localParticipant.getTrackPublication(Track.Source.Microphone);
+  if (pub && pub.track) await nsApply(pub.track);
+  toast(NS.on ? 'Шумоподавление включено' : 'Шумоподавление выключено');
+};
+nsPaint();
+</script>
+</body></html>

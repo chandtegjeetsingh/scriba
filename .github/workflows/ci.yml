@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: pip install -r app/requirements.txt
+      - run: pip install -r app/requirements.txt -r meet/requirements.txt
       - run: python -m unittest discover tests
   docker:
     runs-on: ubuntu-latest
@@ -39,3 +39,28 @@ jobs:
             ffmpeg -hide_banner -loglevel error -f pulse -i botsink.monitor -t 1 -y /tmp/a.wav && ls -l /tmp/a.wav'
       - if: failure()
         run: docker logs scriba-ci
+  meet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Настройки для проверки
+        run: |
+          cp .env.example .env
+          ip=$(hostname -I | awk '{print $1}')
+          sed -i "s|^VIEW_PASSWORD=.*|VIEW_PASSWORD=ci|; s|^MEET_PUBLIC_URL=.*|MEET_PUBLIC_URL=http://localhost:8791|; s|^PUBLIC_IP=.*|PUBLIC_IP=$ip|; s|^LIVEKIT_API_KEY=.*|LIVEKIT_API_KEY=cikey|; s|^LIVEKIT_API_SECRET=.*|LIVEKIT_API_SECRET=$(openssl rand -hex 24)|; s|^MEET_TOKEN=.*|MEET_TOKEN=panel|; s|^MEET_INGEST_TOKEN=.*|MEET_INGEST_TOKEN=ingest|" .env
+          docker compose --profile meet config -q
+      - name: LiveKit и звонилка запускаются
+        run: |
+          docker compose --profile meet up -d --build --no-deps livekit meet
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8791/m/health >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8791/m/health
+          curl -s -o /dev/null -w "livekit %{http_code}\n" http://127.0.0.1:7880/ | grep -q "livekit 200"
+          code=$(curl -sf -X POST http://127.0.0.1:8791/m/api/rooms -H "Authorization: Bearer panel" -H "Content-Type: application/json" -d '{"title":"CI"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['code'])")
+          curl -sf http://127.0.0.1:8791/$code | grep -q "Созвон · Видеосвязь"
+          curl -sf -X POST http://127.0.0.1:8791/api/warm -H "Content-Type: application/json" -d "{\"code\":\"$code\"}" | grep -q '"ok": true'
+          sleep 10
+          docker compose logs meet | grep -q "запись звука $code"
+          curl -sf http://127.0.0.1:8791/m/health | grep -q "$code"
+          if docker compose logs meet | grep -q "наблюдатель .* упал"; then echo "наблюдатель не подключился к LiveKit"; exit 1; fi
+      - if: failure()
+        run: docker compose --profile meet logs

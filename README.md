@@ -1,11 +1,15 @@
-# Scriba — бот-секретарь для созвонов
+# Scriba — бот-секретарь и своя видеосвязь для созвонов
 
 Вставляете ссылку на встречу в Яндекс Телемосте — бот сам заходит в звонок (без камеры и микрофона), записывает,
 расшифровывает и делает разбор: короткое и подробное саммари по каждому участнику, задачи с ответственными и сроками,
 PDF и сообщение в Telegram. Можно загрузить готовую запись (WAV, MP3, M4A, OGG, FLAC) — например, из Zoom.
 
+В комплекте и своя видеосвязь: созвон по ссылке прямо в браузере, без установки программ. Запись и расшифровка
+включаются сами, разбор появляется в той же Scriba.
+
 *Self-hosted meeting secretary: a bot joins Yandex Telemost calls, records them, transcribes with Whisper (Groq) and
-produces a summary, per-participant notes and action items. Russian-language UI.*
+produces a summary, per-participant notes and action items. Includes an optional self-hosted browser video call
+(LiveKit) whose calls are recorded and analysed automatically. Russian-language UI.*
 
 ## Что умеет
 - Бот в Телемосте: сам заходит, ждёт в зале ожидания, выходит, когда все разошлись.
@@ -15,6 +19,9 @@ produces a summary, per-participant notes and action items. Russian-language UI.
 - PDF и отправка в Telegram.
 - Google Meet — через [Vexa](https://github.com/Vexa-ai/vexa), ставится отдельно (см. ниже).
 - Zoom ботов не пускает: запись из Zoom загружайте файлом.
+- Своя видеосвязь (по желанию): ссылка на созвон из дашборда, до 12 человек, демонстрация экрана, маленькое окно
+  поверх программ, качество видео до 1080p по каналу. Пишется только звук, каждый участник своей дорожкой, поэтому
+  в расшифровке точно подписано, кто говорил. Ведущий может нажать «Не записывать».
 
 ## Что нужно
 - Сервер Linux **x86-64** (на ARM не соберётся: нужен Google Chrome), от 2 ядер и 4 ГБ памяти, ~5 ГБ диска плюс записи.
@@ -71,6 +78,46 @@ TELEMOST_PROXY=http://user:pass@host:3128
 - `MEETING_CONTEXT` — пара фраз о ваших встречах.
 - `BOT_NAME` — имя бота в звонке.
 
+## Своя видеосвязь (по желанию)
+Звонилка в папке [`meet/`](meet) на медиасервере [LiveKit](https://livekit.io). Ставится на тот же сервер,
+что и Scriba.
+
+**Что нужно:** домен для звонков (например, `meet.example.com`) с HTTPS (без него браузер не даёт камеру
+и микрофон), публичный IP и открытые порты **7881/tcp** и **7882/udp**. Плюс 1 ядро и 1 ГБ памяти на звонки.
+
+1. Допишите в `.env` (длинные случайные ключи даст `openssl rand -hex 24`):
+   ```
+   MEET_PUBLIC_URL=https://meet.example.com
+   PUBLIC_IP=203.0.113.10
+   LIVEKIT_API_KEY=…
+   LIVEKIT_API_SECRET=…
+   MEET_TOKEN=…
+   MEET_INGEST_TOKEN=…
+   ```
+2. Откройте порты, например `ufw allow 7881/tcp && ufw allow 7882/udp`.
+3. Направьте домен на сервер через Caddy (Caddy сам получит сертификат):
+   ```
+   meet.example.com {
+       reverse_proxy /rtc* 127.0.0.1:7880
+       reverse_proxy 127.0.0.1:8791
+   }
+   ```
+4. Запустите вместе со звонилкой:
+   ```bash
+   docker compose --profile meet up -d --build
+   ```
+
+В дашборде появится блок «Своя видеосвязь». **«Новая ссылка на созвон»** (работает 14 дней) или **«Планёрка»**
+(постоянная). Гостям отправляйте ссылку, сами входите кнопкой «Войти»: так вы ведущий и можете выключить запись.
+Когда все вышли, звук уходит в Scriba, через несколько минут готова карточка и, если настроено, сообщение в Telegram.
+
+- Если у сервера внутренний адрес, а публичный приходит через NAT (бывает в AWS, Google Cloud), впишите внутренний
+  в `LIVEKIT_IP`.
+- Звук созвонов хранится 120 дней в `./data/meet` (настройка `MEET_KEEP_DAYS`), запись можно выключить совсем:
+  `MEET_RECORD=0`.
+- Журнал звонков: `docker compose logs -f meet`. Там же причины, если у кого-то не включились камера или
+  микрофон и как шла связь.
+
 ## Google Meet (по желанию)
 Нужен отдельно поднятый [Vexa](https://github.com/Vexa-ai/vexa): впишите `VEXA_API_URL` и `VEXA_API_KEY`.
 Если расшифровку Vexa делает Groq, поставьте между ними переходник [`extras/vexa/stt_shim.py`](extras/vexa/stt_shim.py)
@@ -80,6 +127,7 @@ TELEMOST_PROXY=http://user:pass@host:3128
 ```bash
 git pull && docker compose up -d --build
 ```
+(со звонилкой — `docker compose --profile meet up -d --build`)
 Записи и карточки лежат в `./data` — делайте резервную копию этой папки.
 
 ## Если что-то не так
@@ -91,7 +139,7 @@ docker compose logs -f scriba
 
 ## Важно
 Предупреждайте участников, что встреча записывается, и получайте их согласие: этого требуют законы многих стран.
-Расшифровка и разбор отправляются в Groq.
+Расшифровка и разбор отправляются в Groq. Звук созвонов из своей видеосвязи остаётся на вашем сервере.
 
 ## Разработка
 ```bash

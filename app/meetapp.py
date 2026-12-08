@@ -31,6 +31,10 @@ COOKIE = "tm_auth"
 VEXA_URL = os.environ.get("VEXA_API_URL", "").rstrip("/")
 VEXA_KEY = os.environ.get("VEXA_API_KEY", "")
 BOT_NAME = os.environ.get("BOT_NAME", "Бот-секретарь")
+# Своя видеосвязь (папка meet/, по желанию): дашборд создаёт ссылки на созвон, звонилка сдаёт сюда звук и разметку
+MEET_URL = (os.environ.get("MEET_API_URL") or os.environ.get("MEET_PUBLIC_URL") or "").rstrip("/")
+MEET_TOKEN = os.environ.get("MEET_TOKEN", "")
+MEET_INGEST_TOKEN = os.environ.get("MEET_INGEST_TOKEN", "")
 os.makedirs(DATA, exist_ok=True)
 
 import sys
@@ -191,7 +195,7 @@ def audio_path(tid):
 
 
 PLATFORMS = {"telemost": "Яндекс Телемост", "google_meet": "Google Meet", "zoom": "Zoom",
-             "teams": "Teams", "upload": "Аудиофайл"}
+             "teams": "Teams", "upload": "Аудиофайл", "meet": "Видеосвязь"}
 
 
 def calc_duration(tid, transcript=""):
@@ -746,8 +750,21 @@ button:hover{{filter:brightness(1.07)}}button:disabled{{opacity:.45;cursor:defau
 .plat.telemost{{background:rgba(255,204,0,.10);border-color:rgba(255,204,0,.35);color:#ffd84d}}
 .plat.google_meet{{background:rgba(35,192,138,.10);border-color:rgba(35,192,138,.35);color:#5fe0b0}}
 .plat.upload{{background:rgba(152,162,179,.10);color:var(--mut)}}
+.plat.meet{{background:rgba(222,128,92,.12);border-color:rgba(222,128,92,.4);color:#f0a07f}}
 /* своя видеосвязь — отдельная тёплая карточка, чтобы не сливалась с блоком записи */
+.own{{margin-top:14px;border-radius:20px;padding:20px 22px;background:linear-gradient(135deg,#3b2119 0%,#2a1813 55%,#21141a 100%);border:1px solid rgba(222,128,92,.38)}}
+.own-top{{display:flex;gap:14px;align-items:center}}
+.own-ico{{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(222,128,92,.16);color:#f0a07f}}
+.own svg{{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}}
+.own-ico svg{{width:22px;height:22px}}
+.own-t{{font-size:19px;font-weight:800;color:#fbe9e0}}.own-sub{{color:#d4b3a6;font-size:13.5px;margin-top:2px}}
+.own .row2{{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}}
+.own-main,.own-link a{{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#d9734d,#b9553a);color:#fff;padding:11px 18px;font-size:14px;border-radius:11px;font-weight:700;text-decoration:none}}
+.own-ghost,.own-link button{{background:rgba(222,128,92,.10);border:1px solid rgba(222,128,92,.45);color:#f6d5c7;padding:11px 18px;font-size:14px}}
+.own-ghost:hover,.own-link button:hover{{background:rgba(222,128,92,.2)}}.own-link a:hover{{text-decoration:none;filter:brightness(1.07)}}
 #ownbox{{margin-top:16px;padding-top:14px;border-top:1px solid rgba(222,128,92,.25)}}#ownbox .mut{{color:#d4b3a6}}
+.own-link{{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}}
+.own-link input{{flex:1 1 220px;min-width:0;font-size:14px;padding:10px 12px;background:#1a0f0c;border-color:rgba(222,128,92,.3)}}.own-link input:focus{{border-color:#d9734d}}
 .rec .ppl{{color:var(--mut);font-size:12.5px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .tags{{margin-top:11px;display:flex;gap:6px;flex-wrap:wrap}}.tag{{font-size:12px;background:#1f2734;border:1px solid var(--line);border-radius:20px;padding:3px 9px;color:#cfd6e2}}
 .tag.a{{color:#aee9d2;border-color:#225}}.tag.t{{color:#bcd0ff}}
@@ -820,6 +837,7 @@ CONTROL = """
   <div class=mut style="margin-top:6px;font-size:12.5px">Или загрузи готовую запись (WAV/MP3) — расшифрую и разберу её так же.</div>
   <div class=status><span id=led class=led></span><span id=mstatus>Готово к запуску.</span><span class=sp></span><span id=mtimer class=mut></span><button class=btn-ghost id=retrybtn style="display:none;padding:8px 13px;font-size:13px" onclick="retryRec(this.dataset.id)">↻ Повторить</button></div>
 </div>
+__OWN__
 <script>
 let prev='';
 async function uploadAudio(){
@@ -858,6 +876,18 @@ async function poll(){
   prev=d.phase;
   if(['joining','recording','processing'].includes(d.phase)) setTimeout(poll,2500);
 }
+async function ownRoom(kind){
+  const box=document.getElementById('ownbox'); box.hidden=false; box.textContent='Создаю ссылку…';
+  try{
+    const r=await fetch('/api/own/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind})});
+    const d=await r.json(); if(!d.ok) throw new Error(d.error||('ошибка '+r.status));
+    const plan=kind==='planerka';
+    box.innerHTML='<div class=mut></div><div class=own-link><input readonly onclick="this.select()"><button class=btn-ghost>Скопировать</button><a target=_blank rel=noopener>Войти</a></div>';
+    box.querySelector('.mut').textContent=plan?'Постоянная ссылка планёрки, одна и та же каждый раз:':'Ссылка для гостей, работает 14 дней:';
+    const inp=box.querySelector('input'); inp.value=d.guest; box.querySelector('a').href=d.host;
+    box.querySelector('button').onclick=async (e)=>{ try{ await navigator.clipboard.writeText(d.guest); e.target.textContent='Скопировано ✓'; }catch(x){ inp.select(); } };
+  }catch(e){ box.textContent='Не получилось: '+e.message; }
+}
 async function retryRec(id){
   if(!id) return;
   document.querySelectorAll('.retry').forEach(b=>b.disabled=true);
@@ -869,6 +899,14 @@ async function retryRec(id){
 poll();
 </script>
 """
+
+
+OWN_BLOCK = """<div class=own>
+  <div class=own-top><span class=own-ico><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7v10l-5-3.5"/></svg></span>
+    <div><div class=own-t>Своя видеосвязь</div><div class=own-sub>Ссылка открывается в браузере, запись и расшифровка включаются сами.</div></div></div>
+  <div class=row2><button class=own-main onclick="ownRoom('new')"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Новая ссылка на созвон</button><button class=own-ghost onclick="ownRoom('planerka')">Планёрка</button></div>
+  <div id=ownbox hidden></div>
+</div>"""
 
 
 @app.get("/")
@@ -906,6 +944,7 @@ def index():
             html.escape(_rec_when(f["id"])), html.escape(fmt_duration(f["dur"])),
             html.escape(f["error"][:160]), html.escape(f["id"])) for f in failed) + "</div>") if failed else ""
     control = CONTROL if VEXA_URL else CONTROL.replace(" или Google Meet", "")
+    control = control.replace("__OWN__", OWN_BLOCK if (MEET_URL and MEET_TOKEN) else "")
     body = control + failed_html + "<h2>Записи созвонов</h2>" + grid
     return PAGE.format(title="Scriba", body=body)
 
@@ -1606,6 +1645,111 @@ def save_tasks(tid):
 @require_view
 def meet_meta():
     return jsonify({"boards": analyze.BOARDS, "employees": analyze.EMPLOYEES})
+
+
+ingest_lock = threading.Lock()
+
+
+def _ingest_ok():
+    got = request.headers.get("Authorization", "").replace("Bearer ", "", 1).strip()
+    return bool(MEET_INGEST_TOKEN and got and hmac.compare_digest(got.encode("utf-8"), MEET_INGEST_TOKEN.encode("utf-8")))
+
+
+def run_ingest(folder, src, participants):
+    """По одной записи и только когда бот не занят: очередь общая с ботами Телемоста и Vexa."""
+    with ingest_lock:
+        while True:
+            with job_lock:
+                if job["phase"] not in ("joining", "recording", "processing"):
+                    job.update(phase="processing", link=PLATFORMS["meet"], folder=folder,
+                               participants=participants, started=time.time(), error="", last_id=None)
+                    break
+            time.sleep(20)
+        try:
+            wav = os.path.join(folder, "call.wav")
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
+                            "-ac", "1", "-ar", "16000", wav], check=True)
+            process_folder(folder, wav, participants, platform="meet")
+        except Exception as e:
+            if not os.path.exists(os.path.join(folder, "failed.json")):
+                json.dump({"error": str(e), "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
+                          open(os.path.join(folder, "failed.json"), "w", encoding="utf-8"), ensure_ascii=False)
+            with job_lock:
+                job.update(phase="error", error=str(e))
+
+
+@app.post("/api/meet/ingest")
+def meet_ingest():
+    """Звонилка (meet/) сдаёт звук созвона, разметку «кто говорит» и состав. Ключ — MEET_INGEST_TOKEN."""
+    if not _ingest_ok():
+        abort(403)
+    f = request.files.get("audio")
+    if not f:
+        return jsonify({"ok": False, "error": "нет звука"}), 400
+    try:
+        meeting = json.loads(request.form.get("meeting") or "{}")
+        speakers = json.loads(request.form.get("speakers") or "{}")
+    except ValueError:
+        return jsonify({"ok": False, "error": "meeting/speakers не JSON"}), 400
+    ts = re.sub(r"[^0-9_]", "", str(meeting.get("ended") or ""))[:15] or datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    tid, n = ts, 1
+    while os.path.exists(os.path.join(REC, tid)):
+        n += 1
+        tid = f"{ts}_{n}"
+    folder = os.path.join(REC, tid)
+    os.makedirs(folder)
+    ext = os.path.splitext(f.filename or "")[1].lower()
+    src = os.path.join(folder, "meet" + (ext if ext in (".m4a", ".wav", ".mp3", ".ogg") else ".m4a"))
+    f.save(src)
+    meeting["external_id"] = request.form.get("external_id", "")
+    meeting["provider"] = "meet"
+    json.dump(meeting, open(os.path.join(folder, "meeting.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(speakers, open(os.path.join(folder, "speakers.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    threading.Thread(target=run_ingest, args=(folder, src, meeting.get("participants") or []), daemon=True).start()
+    return jsonify({"ok": True, "id": tid})
+
+
+@app.get("/api/meet/ingest/<tid>")
+def meet_ingest_status(tid):
+    if not _ingest_ok():
+        abort(403)
+    if not re.fullmatch(r"[0-9_]+", tid):
+        abort(404)
+    card = os.path.join(DATA, tid + ".json")
+    if os.path.exists(card):
+        return jsonify({"status": "done", "item": json.load(open(card, encoding="utf-8"))})
+    failed = os.path.join(REC, tid, "failed.json")
+    if os.path.exists(failed):
+        try:
+            err = json.load(open(failed, encoding="utf-8")).get("error", "")
+        except Exception:
+            err = "ошибка обработки"
+        return jsonify({"status": "failed", "error": err})
+    if not os.path.isdir(os.path.join(REC, tid)):
+        abort(404)
+    return jsonify({"status": "processing"})
+
+
+@app.post("/api/own/room")
+@require_view
+def own_room():
+    """Ссылка на созвон в своей видеосвязи: новая на 14 дней или постоянная планёрки."""
+    import requests
+    if not (MEET_URL and MEET_TOKEN):
+        return jsonify({"ok": False, "error": "видеосвязь не настроена: MEET_PUBLIC_URL и MEET_TOKEN в .env"}), 503
+    kind = (request.get_json(silent=True) or {}).get("kind")
+    body = {"by": "dashboard", "days": 14, "title": ""}
+    if kind == "planerka":
+        body.update(code="planerka", days=3650, title="Планёрка")
+    try:
+        r = requests.post(MEET_URL + "/m/api/rooms", json=body, timeout=20,
+                          headers={"Authorization": "Bearer " + MEET_TOKEN})
+        d = r.json()
+    except Exception as ex:
+        return jsonify({"ok": False, "error": "видеосвязь не ответила: %s" % type(ex).__name__}), 502
+    if r.status_code != 200 or not d.get("guest"):
+        return jsonify({"ok": False, "error": d.get("error") or "ссылка не создалась"}), 502
+    return jsonify({"ok": True, "guest": d["guest"], "host": d["host"]})
 
 
 @app.post("/api/meet/retry/<rid>")

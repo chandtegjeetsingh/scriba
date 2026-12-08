@@ -9,3 +9,49 @@ services:
       - ./data:/data
     shm_size: 1gb
     mem_limit: 3g
+
+  # ---- своя видеосвязь (по желанию): docker compose --profile meet up -d --build ----
+  # Медиасервер LiveKit. Сеть хоста: звонкам нужны прямые порты UDP/TCP на публичном адресе сервера.
+  livekit:
+    image: livekit/livekit-server:v1.13.7
+    profiles: [meet]
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 768m
+    environment:
+      LIVEKIT_CONFIG: |
+        port: ${LIVEKIT_PORT:-7880}
+        bind_addresses: ["127.0.0.1"]
+        rtc:
+          tcp_port: ${LIVEKIT_TCP_PORT:-7881}
+          udp_port: ${LIVEKIT_UDP_PORT:-7882}
+          use_external_ip: false
+          node_ip: ${PUBLIC_IP:-}
+          # Только адрес сервера: иначе LiveKit слушает ещё и адреса docker-мостов (172.x.0.1), ответы уходят
+          # оттуда с подменённым портом, браузер за NAT их отбрасывает и звонок съезжает на медленный TCP.
+          ips:
+            includes: ["${LIVEKIT_IP:-${PUBLIC_IP:-127.0.0.1}}/32"]
+        keys:
+          ${LIVEKIT_API_KEY:-unset}: ${LIVEKIT_API_SECRET:-unset}
+        room:
+          empty_timeout: 120
+          departure_timeout: 60
+          max_participants: 12
+        webhook:
+          api_key: ${LIVEKIT_API_KEY:-unset}
+          urls:
+            - http://127.0.0.1:${MEET_PORT:-8791}/m/hook
+        logging:
+          level: info
+
+  # Страница звонка, запись звука и передача в Scriba
+  meet:
+    build: ./meet
+    profiles: [meet]
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 768m
+    env_file: .env
+    volumes:
+      - ./data:/data
+    depends_on: [livekit, scriba]

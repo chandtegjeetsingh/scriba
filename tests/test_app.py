@@ -11,7 +11,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = tempfile.mkdtemp()
 os.environ.update(VIEW_PASSWORD="secret-pw", DATA_DIR=os.path.join(TMP, "cards"), REC_DIR=os.path.join(TMP, "rec"),
-                  TG_BOT_TOKEN="", TG_CHAT_ID="", VEXA_API_URL="", TEAM="", HOST_NAME="")
+                  TG_BOT_TOKEN="", TG_CHAT_ID="", VEXA_API_URL="", TEAM="", HOST_NAME="",
+                  MEET_PUBLIC_URL="", MEET_API_URL="", MEET_TOKEN="", MEET_INGEST_TOKEN="ingest-key")
 os.makedirs(os.environ["REC_DIR"], exist_ok=True)
 sys.path.insert(0, os.path.join(ROOT, "app"))
 
@@ -88,6 +89,30 @@ class Upload(unittest.TestCase):
         self.assertEqual(card["summary"], "Обсудили сайт.")
         self.assertEqual(card["platform"], "upload")
         self.assertTrue(card["title"].startswith("Планёрка команды"))
+
+
+class OwnVideo(unittest.TestCase):
+    def setUp(self):
+        self.c = meetapp.app.test_client()
+        self.c.post("/login", data={"password": "secret-pw"})
+
+    def test_block_only_when_configured(self):
+        self.assertNotIn("Своя видеосвязь", self.c.get("/").get_data(as_text=True))
+        old = meetapp.MEET_URL, meetapp.MEET_TOKEN
+        meetapp.MEET_URL, meetapp.MEET_TOKEN = "https://meet.example.com", "t"
+        try:
+            self.assertIn("Своя видеосвязь", self.c.get("/").get_data(as_text=True))
+        finally:
+            meetapp.MEET_URL, meetapp.MEET_TOKEN = old
+
+    def test_room_without_settings(self):
+        self.assertEqual(self.c.post("/api/own/room", json={"kind": "new"}).status_code, 503)
+
+    def test_ingest_needs_key(self):
+        anon = meetapp.app.test_client()
+        self.assertEqual(anon.post("/api/meet/ingest").status_code, 403)
+        self.assertEqual(anon.post("/api/meet/ingest", headers={"Authorization": "Bearer wrong"}).status_code, 403)
+        self.assertEqual(anon.get("/api/meet/ingest/20260101_000000").status_code, 403)
 
 
 class Assignee(unittest.TestCase):
