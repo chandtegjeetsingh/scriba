@@ -1,0 +1,11 @@
+services:
+  scriba:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${LISTEN:-127.0.0.1:8770}:8770"
+    volumes:
+      - ./data:/data
+    shm_size: 1gb
+    mem_limit: 3g

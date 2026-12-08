@@ -1,0 +1,41 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r app/requirements.txt
+      - run: python -m unittest discover tests
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t scriba .
+      - name: Дашборд отвечает
+        run: |
+          docker run -d --name s -e VIEW_PASSWORD=ci -p 8770:8770 --shm-size=1g scriba
+          for i in $(seq 1 30); do curl -sf http://localhost:8770/login >/dev/null && break; sleep 2; done
+          curl -sf http://localhost:8770/login | grep -q Scriba
+      - name: Браузер, экран и звук для бота запускаются
+        run: |
+          docker exec s bash -c '
+            set -e
+            export XDG_RUNTIME_DIR=/tmp/rt; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
+            pulseaudio -D --exit-idle-time=-1 --disallow-exit; sleep 2
+            pactl load-module module-null-sink sink_name=botsink >/dev/null
+            xdotool version
+            xvfb-run -a python -c "
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch(headless=False, channel=\"chrome\", args=[\"--no-sandbox\"])
+              pg = b.new_page(); pg.set_content(\"<h1>ok</h1>\"); assert pg.inner_text(\"h1\") == \"ok\"; b.close()
+              print(\"chrome ok\")
+          "
+            ffmpeg -hide_banner -loglevel error -f pulse -i botsink.monitor -t 1 -y /tmp/a.wav && ls -l /tmp/a.wav'
+      - if: failure()
+        run: docker logs s
